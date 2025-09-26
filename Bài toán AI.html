@@ -1,0 +1,168 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+  <meta charset="UTF-8">
+  <title>Bài toán chèo thuyền - Hình 1.35</title>
+  <style>
+    body { text-align: center; background: #f9f9f9; font-family: Arial, sans-serif; }
+    h2 { color: #005792; }
+    canvas { border: 1px solid #333; background: #e0f7fa; margin-top: 20px; display:block; margin:auto;}
+    button {
+      padding: 10px 20px;
+      margin-top: 20px;
+      border: none;
+      border-radius: 6px;
+      background: #0077b6;
+      color: white;
+      font-size: 15px;
+      cursor: pointer;
+      transition: 0.3s;
+    }
+    button:hover { background: #023e8a; }
+    .result {
+      font-size: 16px;
+      color: #222;
+      margin-top: 20px;
+      white-space: pre-line;
+    }
+  </style>
+</head>
+<body>
+  <h2>Bài toán chèo thuyền vượt sông – Hình 1.35</h2>
+  <canvas id="myCanvas" width="300" height="500"></canvas>
+  <button onclick="runAll()">▶ Chạy bài toán với AI đọc đề</button>
+  <div class="result" id="result"></div>
+
+  <script>
+    const canvas = document.getElementById("myCanvas");
+    const ctx = canvas.getContext("2d");
+
+    // Dữ liệu
+    const riverWidth = 3; // km
+    const downStream = 8; // km
+    const vBoat = 6; // km/h
+    const vRun = 8; // km/h
+
+    let bestX = 0;
+    let minTime = Infinity;
+
+    // Vẽ sơ đồ Hình 1.35
+    function drawBase() {
+      ctx.clearRect(0, 0, canvas.width, canvas.height);
+
+      // Sông
+      ctx.fillStyle = "#a2d9ff";
+      ctx.fillRect(100, 0, 100, 500);
+
+      // Điểm
+      const A = {x: 100, y: 50};
+      const C = {x: 200, y: 50};
+      const D = {x: 200, y: 250};
+      const B = {x: 200, y: 450};
+
+      // Vẽ các đoạn
+      ctx.strokeStyle = "orange"; ctx.lineWidth = 2;
+      ctx.beginPath(); ctx.moveTo(A.x, A.y); ctx.lineTo(C.x, C.y); ctx.stroke();
+
+      ctx.strokeStyle = "magenta";
+      ctx.beginPath(); ctx.moveTo(A.x, A.y); ctx.lineTo(D.x, D.y); ctx.stroke();
+
+      ctx.strokeStyle = "black";
+      ctx.beginPath(); ctx.moveTo(A.x, A.y); ctx.lineTo(B.x, B.y); ctx.stroke();
+
+      // Vẽ điểm
+      drawPoint(A,"A","red");
+      drawPoint(C,"C","orange");
+      drawPoint(D,"D","magenta");
+      drawPoint(B,"B","green");
+
+      // Chú thích
+      ctx.fillStyle="black";
+      ctx.fillText("3 km",145,40);
+      ctx.fillText("x",210,150);
+      ctx.fillText("8 km",210,360);
+      ctx.fillStyle="orange";
+      ctx.fillText("Hình 1.35",120,490);
+    }
+
+    function drawPoint(p,label,color){
+      ctx.fillStyle=color;
+      ctx.beginPath(); ctx.arc(p.x,p.y,6,0,2*Math.PI); ctx.fill();
+      ctx.fillStyle="black"; ctx.fillText(label,p.x-15,p.y-10);
+    }
+
+    // Tính toán tối ưu
+    function compute() {
+      // A→C→B
+      let tAC = riverWidth/vBoat + downStream/vRun;
+      // A→B
+      let tAB = Math.sqrt(riverWidth**2+downStream**2)/vBoat;
+      // A→D→B
+      minTime=Infinity;
+      for(let x=0;x<=downStream;x+=0.01){
+        let boatDist=Math.sqrt(riverWidth**2+x**2);
+        let runDist=downStream-x;
+        let t=boatDist/vBoat+runDist/vRun;
+        if(t<minTime){minTime=t;bestX=x;}
+      }
+      return {tAC,tAB,tAD:minTime};
+    }
+
+    // Animation
+    function animatePath(points,withRun=false,callback=null){
+      let prog=0; let interval=setInterval(()=>{
+        drawBase();
+        if(prog<=1){
+          let x=points.Ax+(points.Dx-points.Ax)*prog;
+          let y=points.Ay+(points.Dy-points.Ay)*prog;
+          ctx.fillStyle="brown"; ctx.fillRect(x-10,y-5,20,10);
+        } else if(withRun && prog<=2){
+          let t=prog-1;
+          let rx=points.Dx+(points.Bx-points.Dx)*t;
+          ctx.fillText("🏃",rx-5,points.Dy-20);
+        } else {clearInterval(interval); if(callback)callback();}
+        prog+=0.02;
+      },50);
+    }
+
+    // Chạy toàn bộ
+    function runAll(){
+      // AI đọc đề
+      const msg=new SpeechSynthesisUtterance(
+        "Anh An chèo thuyền từ điểm A bên bờ sông rộng 3 ki lô mét, muốn đến điểm B ở bờ đối diện cách 8 ki lô mét về phía hạ lưu. " +
+        "Vận tốc chèo thuyền 6 ki lô mét một giờ, vận tốc chạy bộ 8 ki lô mét một giờ. " +
+        "Anh An nên chèo sang điểm nào để đến B nhanh nhất?"
+      );
+      msg.lang="vi-VN"; msg.rate=1;
+      window.speechSynthesis.speak(msg);
+
+      drawBase();
+      const {tAC,tAB,tAD}=compute();
+
+      // Chạy lần lượt 3 phương án
+      setTimeout(()=>{
+        animatePath({Ax:100,Ay:50,Dx:200,Dy:50,Bx:200,By:450},true,()=>{
+          setTimeout(()=>{
+            animatePath({Ax:100,Ay:50,Dx:200,Dy:450,Bx:200,By:450},false,()=>{
+              setTimeout(()=>{
+                animatePath({Ax:100,Ay:50,Dx:200,Dy:250,Bx:200,By:450},true,()=>{
+                  // In kết quả cuối
+                  let minAll=Math.min(tAC,tAB,tAD);
+                  function markBest(t){return (t===minAll)?" ✅":"";}
+                  document.getElementById("result").innerText=
+                    "⏱ Kết quả so sánh:\n\n"+
+                    `1️⃣ A → C → B: ${tAC.toFixed(2)} giờ${markBest(tAC)}\n`+
+                    `2️⃣ A → B: ${tAB.toFixed(2)} giờ${markBest(tAB)}\n`+
+                    `3️⃣ A → D → B (D cách C ${bestX.toFixed(2)} km): ${tAD.toFixed(2)} giờ${markBest(tAD)}`;
+                });
+              },1000);
+            });
+          },1000);
+        });
+      },1000);
+    }
+
+    drawBase();
+  </script>
+</body>
+</html>
